@@ -1,0 +1,32 @@
+{
+  "name": "lok-format",
+  "version": "1.0.0",
+  "description": "LokFlip (.lok) — an open, self-describing animation file format. ZIP container + delta-encoded frame codec.",
+  "type": "module",
+  "main": "src/lokFormat.js",
+  "exports": {
+    ".": "./src/lokFormat.js"
+  },
+  "files": [
+    "src",
+    "SPEC.md",
+    "TUTORIAL.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "lok",
+    "lokflip",
+    "animation",
+    "file-format",
+    "flipbook",
+    "lokbook",
+    "lokservices"
+  ],
+  "license": "MIT",
+  "homepage": "https://lok-book.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LokServices/lok-format"
+  },
+  "author": "LokServices"
+}

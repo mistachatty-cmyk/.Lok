@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>.lok round-trip example</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; }
+    canvas, img { border: 2px solid #23306B; border-radius: 8px; image-rendering: pixelated; }
+    button { font: inherit; padding: 8px 16px; border-radius: 8px; border: 2px solid #23306B; background: #FF5DA2; cursor: pointer; }
+    pre { background: #F2EDE2; padding: 12px; border-radius: 8px; overflow-x: auto; }
+    .row { display: flex; gap: 16px; align-items: center; margin: 16px 0; }
+  </style>
+</head>
+<body>
+  <h1>.lok round-trip example</h1>
+  <p>Encodes 8 synthetic frames, decodes them back, plays the result, and reports the size vs. a naive PNG-per-frame baseline.</p>
+  <div class="row">
+    <button id="run">Run</button>
+    <span id="status"></span>
+  </div>
+  <div class="row">
+    <div><div>Live decoded playback</div><img id="player" width="200" height="200" /></div>
+  </div>
+  <pre id="log"></pre>
+
+  <script type="module">
+    import { encodeLok, decodeLok } from "../src/lokFormat.js";
+
+    const log = (...args) => { document.getElementById("log").textContent += args.join(" ") + "\n"; };
+    const status = s => { document.getElementById("status").textContent = s; };
+
+    document.getElementById("run").onclick = async () => {
+      document.getElementById("log").textContent = "";
+      status("encoding...");
+
+      const W = 200, H = 200, N = 8;
+      const frames = [];
+      for (let f = 0; f < N; f++) {
+        const c = document.createElement("canvas");
+        c.width = W; c.height = H;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#F2EDE2"; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = "#FF5DA2";
+        ctx.beginPath(); ctx.arc(30 + f * 18, 100, 20, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#23306B"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(0, 160 - f * 4); ctx.lineTo(W, 160 - f * 4); ctx.stroke();
+        frames.push(c);
+      }
+
+      let baselineBytes = 0;
+      for (const c of frames) {
+        const blob = await new Promise(res => c.toBlob(res, "image/png"));
+        baselineBytes += blob.size;
+      }
+
+      const t0 = performance.now();
+      const lokBlob = await encodeLok(frames, { title: "example flip", paceMs: frames.map(() => 140) });
+      const encMs = performance.now() - t0;
+
+      status("decoding...");
+      const t1 = performance.now();
+      const { meta, frames: dataUrls } = await decodeLok(lokBlob);
+      const decMs = performance.now() - t1;
+
+      log("baseline (PNG-per-frame):", baselineBytes, "bytes");
+      log(".lok size:               ", lokBlob.size, "bytes");
+      log("ratio:                   ", (lokBlob.size / baselineBytes * 100).toFixed(1) + "%");
+      log("encode time:             ", encMs.toFixed(1), "ms");
+      log("decode time:             ", decMs.toFixed(1), "ms");
+      log("manifest:", JSON.stringify({ ...meta, palette: `[${meta.palette.length} colors]` }, null, 2));
+
+      let i = 0;
+      const img = document.getElementById("player");
+      img.src = dataUrls[0];
+      clearInterval(window.__lokPlay);
+      window.__lokPlay = setInterval(() => {
+        i = (i + 1) % dataUrls.length;
+        img.src = dataUrls[i];
+      }, meta.paceMs[i] || 140);
+
+      status("done — playing decoded output ▶");
+    };
+  </script>
+</body>
+</html>
