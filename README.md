@@ -1,5 +1,7 @@
 # .lok — the LokFlip animation format
 
+*.Lok is a universal file type for animation.*
+
 `.lok` is a small, open, self-describing file format for short frame-by-frame
 animations ("flips"). It was created for [LokBook](https://lok-book.vercel.app),
 a hand-drawn animation social app, and is open-sourced here so anyone can read,
